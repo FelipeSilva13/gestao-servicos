@@ -15,6 +15,8 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
     List<Notificacao> findByUsuarioIdOrderByDataDesc(Long usuarioId, Pageable pageable);
     long countByUsuarioIdAndLidaFalse(Long usuarioId);
     Optional<Notificacao> findByIdAndUsuarioId(Long id, Long usuarioId);
+    Optional<Notificacao> findTopByUsuarioIdOrderByIdDesc(Long usuarioId);
+    List<Notificacao> findTop5ByUsuarioIdAndLidaFalseAndIdGreaterThanOrderByIdDesc(Long usuarioId, Long idMinimo);
 
     @Transactional
     @Modifying

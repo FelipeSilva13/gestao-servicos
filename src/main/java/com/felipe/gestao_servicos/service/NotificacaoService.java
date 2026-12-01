@@ -61,6 +61,19 @@ public class NotificacaoService {
         return usuarioId == null ? 0 : repository.countByUsuarioIdAndLidaFalse(usuarioId);
     }
 
+    /** Id da notificação mais recente do usuário (0 se nenhuma); ponto de partida dos avisos instantâneos. */
+    public long ultimoIdDoUsuarioAtual() {
+        Long usuarioId = UsuarioAtual.detalhes().map(TenantUserDetails::getUsuarioId).orElse(null);
+        return usuarioId == null ? 0 : repository.findTopByUsuarioIdOrderByIdDesc(usuarioId).map(Notificacao::getId).orElse(0L);
+    }
+
+    /** Não lidas que chegaram depois de {@code aposId}, mais recentes primeiro (no máximo 5). */
+    public List<Notificacao> novasDoUsuarioAtual(long aposId) {
+        Long usuarioId = UsuarioAtual.detalhes().map(TenantUserDetails::getUsuarioId).orElse(null);
+        return usuarioId == null ? List.of()
+                : repository.findTop5ByUsuarioIdAndLidaFalseAndIdGreaterThanOrderByIdDesc(usuarioId, aposId);
+    }
+
     /** Marca como lida e devolve o link da ordem relacionada. */
     public String abrir(Long id) {
         Notificacao notificacao = repository.findByIdAndUsuarioId(id, usuarioAtualId())

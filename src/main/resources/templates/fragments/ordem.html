@@ -22,6 +22,32 @@
 </section>
 
 <!-- Linha do tempo -->
+<!-- Tempo de execução e pausas registradas pelo técnico (equipe e técnico; não é exibido ao cliente) -->
+<section th:fragment="execucao(ordem, execucao)" class="panel">
+  <div class="panel-heading"><span>Execução</span>
+    <span th:if="${ordem.pausada}" class="badge warning" th:text="|Pausado · ${ordem.pausaMotivo.label}|">Pausado</span>
+    <span th:if="${ordem.status.name() == 'EM_EXECUCAO' and !ordem.pausada}" class="badge success">Em execução</span>
+    <span th:if="${ordem.status.name() == 'FINALIZADA'}" class="badge success">Finalizado</span>
+  </div>
+  <div class="panel-body">
+    <dl class="dados">
+      <div><dt>Início</dt><dd th:text="${#temporals.format(ordem.dataInicio, 'dd/MM/yyyy HH:mm')}">01/01/2026 08:00</dd></div>
+      <div><dt>Fim</dt><dd th:text="${ordem.dataFim != null ? #temporals.format(ordem.dataFim, 'dd/MM/yyyy HH:mm') : '—'}">—</dd></div>
+      <div><dt>Tempo trabalhado</dt><dd th:text="${execucao.trabalhadoFormatado}">1h 30min</dd></div>
+      <div><dt>Tempo em pausa</dt><dd th:text="${execucao.pausadoFormatado}">15 min</dd></div>
+    </dl>
+  </div>
+  <ol class="timeline" th:unless="${#lists.isEmpty(execucao.pausas)}" aria-label="Pausas">
+    <li th:each="p : ${execucao.pausas}" th:classappend="${p.emCurso} ? ' em-curso' : ''">
+      <div class="quando">
+        <span th:text="${#temporals.format(p.inicio, 'dd/MM HH:mm')}">01/01 12:00</span>
+        <span th:text="${p.fim != null} ? |até ${#temporals.format(p.fim, 'HH:mm')}| : '· em curso'">até 13:00</span>
+      </div>
+      <div class="o-que" th:text="${p.descricao}">Refeição</div>
+    </li>
+  </ol>
+</section>
+
 <section th:fragment="historico(historico)" class="panel">
   <div class="panel-heading"><span>Histórico</span></div>
   <ol class="timeline" th:unless="${#lists.isEmpty(historico)}">

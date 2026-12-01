@@ -1,5 +1,6 @@
 package com.felipe.gestao_servicos.domain;
 
+import com.felipe.gestao_servicos.enums.MotivoPausa;
 import com.felipe.gestao_servicos.enums.RespostaTecnico;
 import com.felipe.gestao_servicos.enums.StatusOS;
 import jakarta.persistence.*;
@@ -93,6 +94,33 @@ public class OrdemServico {
 
     @Column(name = "tecnico_motivo_recusa", length = 500)
     private String tecnicoMotivoRecusa;
+
+    /** Motivo da pausa em curso; vazio quando o serviço não está pausado. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pausa_motivo", length = 30)
+    private MotivoPausa pausaMotivo;
+
+    public boolean isPausada() {
+        return pausaMotivo != null && status == StatusOS.EM_EXECUCAO;
+    }
+
+    /** Encerra a ordem: registra o fim e, se ainda não houver, define o valor cobrado. */
+    public void finalizar(LocalDateTime agora) {
+        if (dataFim == null) {
+            dataFim = agora;
+        }
+        if (valorTotal == null) {
+            if (orcamentoValor != null && orcamentoRespondidoEm != null) {
+                valorTotal = orcamentoValor;
+            } else if (servico != null && servico.getCusto() != null) {
+                valorTotal = servico.getCusto();
+            } else {
+                valorTotal = BigDecimal.ZERO;
+            }
+        }
+        pausaMotivo = null;
+        status = StatusOS.FINALIZADA;
+    }
 
     public String getNumero() {
         return id == null ? "OS-nova" : "OS-" + String.format("%03d", id);

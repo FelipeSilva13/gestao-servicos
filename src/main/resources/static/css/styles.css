@@ -472,3 +472,25 @@ img, video { max-width: 100%; }
   .cards.cards-3 .card { flex-direction: row; align-items: center; gap: 12px; }
   .resposta-acoes > form, .resposta-acoes .btn, .recusa summary { width: 100%; }
 }
+
+/* Execução do serviço pelo técnico: iniciar, pausar, retomar, finalizar */
+.execucao-painel { margin-bottom: 14px; border-color: rgba(0, 194, 255, .3); }
+.execucao-painel.ativa { border-color: rgba(0, 185, 130, .35); }
+.execucao-painel.pausada { border-color: rgba(240, 170, 18, .4); }
+.btn-finalizar { background: var(--green); color: #062418; }
+.pausa-form { display: grid; gap: 12px; }
+.motivos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.motivos legend { margin-bottom: 8px; padding: 0; color: var(--dim); font-size: 11px; }
+.motivo-opcao { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border: 1px solid #303b49; border-radius: 7px; background: #1a2230; color: #bac7d3; font-size: 12px; cursor: pointer; }
+.motivo-opcao input { width: auto; margin: 0; accent-color: var(--cyan); }
+.motivo-opcao:has(input:checked) { border-color: var(--cyan); color: #e6f6fb; }
+.timeline li.em-curso::before { background: var(--yellow); }
+
+/* Avisos instantâneos de novas notificações */
+.toasts { position: fixed; right: 18px; bottom: 18px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 36px)); }
+.toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid rgba(0, 194, 255, .35); border-radius: 8px; background: #172030; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); color: #dbe3e9; font-size: 12px; text-decoration: none; animation: toast-entrada .25s ease-out; }
+.toast:hover { border-color: var(--cyan); }
+.toast strong { display: block; margin-bottom: 2px; color: var(--cyan); font-size: 11px; }
+.toast-fechar { margin-left: auto; padding: 0 2px; border: 0; background: none; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }
+@keyframes toast-entrada { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

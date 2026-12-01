@@ -33,6 +33,7 @@
                       <option th:each="status : ${StatusOS}" th:value="${status}" th:text="${status.label}" th:selected="${status == o.status}"></option>
                     </select>
                   </form>
+                  <span th:if="${o.pausada}" class="badge warning" style="margin-top:4px" th:text="|Pausado · ${o.pausaMotivo.label}|">Pausado</span>
                 </td>
                 <td class="muted-cell" data-label="Abertura" th:text="${#temporals.format(o.dataCriacao, 'dd/MM/yyyy')}">01/08/2026</td>
               </tr>

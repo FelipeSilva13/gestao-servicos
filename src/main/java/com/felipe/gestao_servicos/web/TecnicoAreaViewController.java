@@ -1,8 +1,11 @@
 package com.felipe.gestao_servicos.web;
 
 import com.felipe.gestao_servicos.domain.OrdemServico;
+import com.felipe.gestao_servicos.enums.MotivoPausa;
 import com.felipe.gestao_servicos.enums.RespostaTecnico;
+import com.felipe.gestao_servicos.enums.StatusOS;
 import com.felipe.gestao_servicos.service.AnexoService;
+import com.felipe.gestao_servicos.service.ExecucaoOrdemService;
 import com.felipe.gestao_servicos.service.PortalTecnicoService;
 import com.felipe.gestao_servicos.service.RegraNegocioException;
 import org.springframework.stereotype.Controller;
@@ -13,15 +16,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Área do técnico: atendimentos designados, aceite/recusa e notificações. */
+/** Área do técnico: atendimentos designados, aceite/recusa, execução (início, pausas, fim) e notificações. */
 @Controller
 @RequestMapping("/tecnico")
 public class TecnicoAreaViewController {
 
     private final PortalTecnicoService area;
     private final AnexoService anexoService;
+    private final ExecucaoOrdemService execucao;
 
-    public TecnicoAreaViewController(PortalTecnicoService area, AnexoService anexoService) {
+    public TecnicoAreaViewController(PortalTecnicoService area, AnexoService anexoService, ExecucaoOrdemService execucao) {
+        this.execucao = execucao;
         this.area = area;
         this.anexoService = anexoService;
     }
@@ -54,7 +59,36 @@ public class TecnicoAreaViewController {
         model.addAttribute("ordem", os);
         model.addAttribute("podeResponder", aguardaResposta(os));
         model.addAttribute("anexos", anexoService.listar(os));
+        boolean aceita = os.getTecnicoResposta() == RespostaTecnico.ACEITA && !os.getStatus().isEncerrado();
+        model.addAttribute("podeIniciar", aceita && os.getStatus() != StatusOS.EM_EXECUCAO
+                && os.getStatus() != StatusOS.AGUARDANDO_APROVACAO);
+        model.addAttribute("emExecucao", aceita && os.getStatus() == StatusOS.EM_EXECUCAO);
+        model.addAttribute("motivosPausa", MotivoPausa.values());
+        if (os.getDataInicio() != null) {
+            model.addAttribute("execucao", execucao.resumo(os));
+        }
         return "tecnico/ordem";
+    }
+
+    @PostMapping("/ordens/{id}/iniciar")
+    public String iniciar(@PathVariable Long id, RedirectAttributes flash) {
+        return executar(id, flash, "Atendimento iniciado. A empresa foi avisada.", () -> area.iniciar(id));
+    }
+
+    @PostMapping("/ordens/{id}/pausar")
+    public String pausar(@PathVariable Long id, @RequestParam(required = false) MotivoPausa motivo,
+                         @RequestParam(required = false) String observacao, RedirectAttributes flash) {
+        return executar(id, flash, "Atendimento pausado. A empresa foi avisada.", () -> area.pausar(id, motivo, observacao));
+    }
+
+    @PostMapping("/ordens/{id}/retomar")
+    public String retomar(@PathVariable Long id, RedirectAttributes flash) {
+        return executar(id, flash, "Atendimento retomado. A empresa foi avisada.", () -> area.retomar(id));
+    }
+
+    @PostMapping("/ordens/{id}/finalizar")
+    public String finalizar(@PathVariable Long id, RedirectAttributes flash) {
+        return executar(id, flash, "Atendimento finalizado. A empresa e o cliente foram avisados.", () -> area.finalizar(id));
     }
 
     @PostMapping("/ordens/{id}/aceitar")

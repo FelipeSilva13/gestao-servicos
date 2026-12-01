@@ -39,3 +39,6 @@ uploads/
 
 ### Dados locais do Postgres (docker-stack) ###
 docker-stack/data/
+
+### Claude Code (configuração local) ###
+.claude/

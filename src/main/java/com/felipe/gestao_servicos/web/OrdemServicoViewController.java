@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import com.felipe.gestao_servicos.repository.AvaliacaoRepository;
 import com.felipe.gestao_servicos.service.AnexoService;
 import com.felipe.gestao_servicos.service.EventoOrdemService;
+import com.felipe.gestao_servicos.service.ExecucaoOrdemService;
 import com.felipe.gestao_servicos.service.RegraNegocioException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,10 +36,12 @@ public class OrdemServicoViewController {
     private final EventoOrdemService eventos;
     private final AnexoService anexoService;
     private final AvaliacaoRepository avaliacaoRepository;
+    private final ExecucaoOrdemService execucao;
 
     public OrdemServicoViewController(OrdemServicoService service, ClienteService clienteService, TecnicoService tecnicoService,
                                       ServicoService servicoService, EventoOrdemService eventos, AnexoService anexoService,
-                                      AvaliacaoRepository avaliacaoRepository) {
+                                      AvaliacaoRepository avaliacaoRepository, ExecucaoOrdemService execucao) {
+        this.execucao = execucao;
         this.eventos = eventos;
         this.anexoService = anexoService;
         this.avaliacaoRepository = avaliacaoRepository;
@@ -106,6 +109,10 @@ public class OrdemServicoViewController {
         model.addAttribute("anexos", anexoService.listar(os));
         model.addAttribute("avaliacao", avaliacaoRepository.findByOrdemIdAndTenantId(os.getId(), os.getTenant().getId()).orElse(null));
         model.addAttribute("extensoesAceitas", AnexoService.EXTENSOES_ACEITAS);
+        model.addAttribute("versao", eventos.versao(os) + ":" + execucao.versao(os));
+        if (os.getDataInicio() != null) {
+            model.addAttribute("execucao", execucao.resumo(os));
+        }
         return "os/detalhe";
     }
 

@@ -41,6 +41,7 @@ class OrdemServicoDesignacaoTecnicoTest {
     @Mock TenantRepository tenantRepository;
     @Mock EventoOrdemService eventos;
     @Mock AgendaService agenda;
+    @Mock ExecucaoOrdemService execucao;
 
     OrdemServicoService service;
     OrdemServico os;
@@ -50,7 +51,7 @@ class OrdemServicoDesignacaoTecnicoTest {
     @BeforeEach
     void setUp() {
         service = new OrdemServicoService(repository, servicoRepository, tecnicoRepository, clienteRepository,
-                tenantRepository, eventos, agenda);
+                tenantRepository, eventos, agenda, execucao);
         TenantContext.setCurrentTenant(TENANT);
         Tenant tenant = new Tenant();
         tenant.setId(TENANT);

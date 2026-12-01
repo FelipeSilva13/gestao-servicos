@@ -59,6 +59,7 @@
             </div>
             <div class="meta">
               <span class="badge" th:classappend="${' ' + o.status.tom}" th:text="${o.status.label}">Status</span>
+              <span class="badge warning" th:if="${o.pausada}" th:text="|Pausado · ${o.pausaMotivo.label}|">Pausado</span>
               <span class="acao-pendente" th:if="${o.tecnicoResposta != null and o.tecnicoResposta.name() == 'PENDENTE' and !o.status.encerrado}">Responder solicitação</span>
               <span class="badge danger" th:if="${o.tecnicoResposta != null and o.tecnicoResposta.name() == 'RECUSADA'}">Recusado por você</span>
             </div>

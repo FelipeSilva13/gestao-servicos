@@ -32,6 +32,13 @@
         </div>
 
         <div th:replace="~{fragments/layout :: alertas}"></div>
+        <div class="aviso" data-aviso-atualizacao hidden style="margin-bottom:12px">
+          Esta ordem foi atualizada. <a href="">Recarregue a página</a> para ver as novidades.
+        </div>
+        <span hidden th:attr="data-acompanhar-url=@{/api/os/{id}/estado(id=${ordem.id})}, data-versao=${versao}"></span>
+
+        <div th:if="${ordem.pausada}" class="aviso" style="margin-bottom:12px"
+             th:text="|${ordem.tecnico != null ? ordem.tecnico.nome : 'O técnico'} pausou o atendimento: ${execucao != null and execucao.pausaAtual != null ? execucao.pausaAtual.descricao : ordem.pausaMotivo.label}|">Pausado</div>
 
         <div class="detalhe-grid">
           <div class="stack">
@@ -151,6 +158,7 @@
               <div class="panel-body" th:if="${avaliacao == null}"><p class="muted">O cliente ainda não avaliou.</p></div>
             </section>
 
+            <th:block th:if="${execucao != null}"><section th:replace="~{fragments/ordem :: execucao(${ordem}, ${execucao})}"></section></th:block>
             <section th:replace="~{fragments/ordem :: historico(${historico})}"></section>
           </div>
         </div>

@@ -7,8 +7,11 @@ import com.felipe.gestao_servicos.domain.Notificacao;
 import com.felipe.gestao_servicos.domain.OrdemHistorico;
 import com.felipe.gestao_servicos.domain.OrdemServico;
 import com.felipe.gestao_servicos.domain.Servico;
+import com.felipe.gestao_servicos.domain.PausaServico;
 import com.felipe.gestao_servicos.domain.Tecnico;
+import com.felipe.gestao_servicos.enums.MotivoPausa;
 import com.felipe.gestao_servicos.enums.RespostaTecnico;
+import com.felipe.gestao_servicos.service.ExecucaoOrdemService;
 import com.felipe.gestao_servicos.enums.StatusOS;
 import jakarta.servlet.ServletContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +26,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -216,6 +220,57 @@ class InternalTemplatesTest {
                 "a empresa vê a recusa do técnico");
 
         assertRenderiza("notificacoes/list", Map.of("notificacoes", List.of(), "isCliente", false, "isTecnico", true));
+
+        // Execução: pronto para iniciar → em execução → pausado → finalizado
+        os.setTecnicoResposta(RespostaTecnico.ACEITA);
+        Map<String, Object> tela = new HashMap<>(Map.of("ordem", os, "podeResponder", false, "anexos", List.of(),
+                "podeIniciar", true, "emExecucao", false, "motivosPausa", MotivoPausa.values()));
+        String pronto = assertRenderiza("tecnico/ordem", tela);
+        assertTrue(pronto.contains("/tecnico/ordens/7/iniciar"), "deve oferecer o início");
+        assertFalse(pronto.contains("/pausar"), "não pausa antes de iniciar");
+
+        LocalDateTime inicio = LocalDateTime.now().minusHours(2);
+        os.setStatus(StatusOS.EM_EXECUCAO);
+        os.setDataInicio(inicio);
+        PausaServico almoco = new PausaServico();
+        almoco.setMotivo(MotivoPausa.REFEICAO);
+        almoco.setInicio(inicio.plusMinutes(30));
+        almoco.setFim(inicio.plusMinutes(60));
+        ExecucaoOrdemService.Resumo emCurso = new ExecucaoOrdemService.Resumo(List.of(almoco), null,
+                Duration.ofMinutes(90), Duration.ofMinutes(30));
+        tela.putAll(Map.of("podeIniciar", false, "emExecucao", true, "execucao", emCurso));
+        String executando = assertRenderiza("tecnico/ordem", tela);
+        assertTrue(executando.contains("/tecnico/ordens/7/pausar"), "deve oferecer a pausa");
+        assertTrue(executando.contains("/tecnico/ordens/7/finalizar"), "deve oferecer a finalização");
+        for (MotivoPausa m : MotivoPausa.values()) {
+            assertTrue(executando.contains(m.getLabel()), "deve listar o motivo " + m.getLabel());
+        }
+
+        PausaServico material = new PausaServico();
+        material.setMotivo(MotivoPausa.OUTROS);
+        material.setObservacao("Chuva forte");
+        material.setInicio(LocalDateTime.now().minusMinutes(10));
+        os.setPausaMotivo(MotivoPausa.OUTROS);
+        tela.put("execucao", new ExecucaoOrdemService.Resumo(List.of(almoco, material), material,
+                Duration.ofMinutes(80), Duration.ofMinutes(40)));
+        String pausado = assertRenderiza("tecnico/ordem", tela);
+        assertTrue(pausado.contains("/tecnico/ordens/7/retomar"), "deve oferecer a retomada");
+        assertFalse(pausado.contains("/tecnico/ordens/7/pausar"), "não pausa duas vezes");
+        assertTrue(pausado.contains("Outros: Chuva forte"));
+
+        detalhe.put("execucao", tela.get("execucao"));
+        detalhe.put("versao", "EM_EXECUCAO:3:2p");
+        String painelEmpresa = assertRenderiza("os/detalhe", detalhe);
+        assertTrue(painelEmpresa.contains("Carlos pausou o atendimento: Outros: Chuva forte"), "a empresa vê a pausa");
+        assertTrue(painelEmpresa.contains("/api/os/7/estado"), "o detalhe acompanha a ordem em tempo real");
+
+        os.setStatus(StatusOS.FINALIZADA);
+        os.setPausaMotivo(null);
+        os.setDataFim(LocalDateTime.now());
+        tela.putAll(Map.of("emExecucao", false, "execucao", emCurso));
+        String finalizado = assertRenderiza("tecnico/ordem", tela);
+        assertFalse(finalizado.contains("/finalizar"), "não finaliza duas vezes");
+        assertTrue(finalizado.contains("1h 30min"), "mostra o tempo trabalhado");
 
         String acesso = assertRenderiza("tecnicos/acesso", Map.of("tecnico", tecnico, "senhaMinima", 8));
         assertTrue(acesso.contains("class=\"ver-senha\""), "a senha deve ter o botão de mostrar/ocultar");

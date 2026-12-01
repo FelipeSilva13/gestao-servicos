@@ -1,6 +1,7 @@
 package com.felipe.gestao_servicos.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -19,6 +20,8 @@ import com.felipe.gestao_servicos.domain.OrdemServico;
 import com.felipe.gestao_servicos.dto.request.OrdemRequest;
 import com.felipe.gestao_servicos.dto.response.OrdemResponse;
 import com.felipe.gestao_servicos.enums.StatusOS;
+import com.felipe.gestao_servicos.service.EventoOrdemService;
+import com.felipe.gestao_servicos.service.ExecucaoOrdemService;
 import com.felipe.gestao_servicos.service.OrdemServicoService;
 
 import jakarta.validation.Valid;
@@ -30,7 +33,21 @@ import jakarta.validation.constraints.Positive;
 public class OrdemServicoController {
     private final OrdemServicoService service;
 
-    public OrdemServicoController(OrdemServicoService service) { this.service = service; }
+    private final EventoOrdemService eventos;
+    private final ExecucaoOrdemService execucao;
+
+    public OrdemServicoController(OrdemServicoService service, EventoOrdemService eventos, ExecucaoOrdemService execucao) {
+        this.service = service;
+        this.eventos = eventos;
+        this.execucao = execucao;
+    }
+
+    /** Consultado periodicamente pelo detalhe da ordem para refletir ações do técnico em tempo real. */
+    @GetMapping("/{id}/estado")
+    public Map<String, String> estado(@PathVariable @Positive Long id) {
+        OrdemServico os = service.buscarObrigatoria(id);
+        return Map.of("versao", eventos.versao(os) + ":" + execucao.versao(os), "status", os.getStatus().getLabel());
+    }
 
     @GetMapping
     public List<OrdemResponse> listar() {

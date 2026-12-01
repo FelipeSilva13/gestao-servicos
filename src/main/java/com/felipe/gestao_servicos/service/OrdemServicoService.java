@@ -33,10 +33,13 @@ public class OrdemServicoService {
     private final TenantRepository tenantRepository;
     private final EventoOrdemService eventos;
     private final AgendaService agenda;
+    private final ExecucaoOrdemService execucao;
 
     public OrdemServicoService(
             OrdemServicoRepository repository,ServicoRepository servicoRepository, TecnicoRepository tecnicoRepository, ClienteRepository clienteRepository,
-           TenantRepository tenantRepository, EventoOrdemService eventos, AgendaService agenda) {
+           TenantRepository tenantRepository, EventoOrdemService eventos, AgendaService agenda,
+           ExecucaoOrdemService execucao) {
+        this.execucao = execucao;
         this.eventos = eventos;
         this.agenda = agenda;
         this.repository = repository;
@@ -157,17 +160,12 @@ public class OrdemServicoService {
         if (status == StatusOS.EM_EXECUCAO && os.getDataInicio() == null) {
             os.setDataInicio(LocalDateTime.now());
         }
-        if (status == StatusOS.FINALIZADA && os.getDataFim() == null) {
-            os.setDataFim(LocalDateTime.now());
-            if (os.getValorTotal() == null) {
-                if (os.getOrcamentoValor() != null && os.getOrcamentoRespondidoEm() != null) {
-                    os.setValorTotal(os.getOrcamentoValor());
-                } else if (os.getServico() != null && os.getServico().getCusto() != null) {
-                    os.setValorTotal(os.getServico().getCusto());
-                } else {
-                    os.setValorTotal(BigDecimal.ZERO);
-                }
-            }
+        // Saindo da execução, uma pausa em curso deixa de fazer sentido
+        if (status != StatusOS.EM_EXECUCAO && os.getPausaMotivo() != null) {
+            execucao.encerrarPausa(os, LocalDateTime.now());
+        }
+        if (status == StatusOS.FINALIZADA) {
+            os.finalizar(LocalDateTime.now());
         }
         os.setStatus(status);
         OrdemServico salvo = repository.save(os);

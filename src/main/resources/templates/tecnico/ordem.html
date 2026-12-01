@@ -56,6 +56,55 @@
                 th:if="${ordem.tecnicoRespondidoEm != null}" th:text="${' em ' + #temporals.format(ordem.tecnicoRespondidoEm, 'dd/MM/yyyy HH:mm')}"></span>.
         </div>
 
+        <th:block th:with="iniciar=${podeIniciar == true}, executando=${emExecucao == true}">
+        <section th:if="${iniciar or executando}" class="panel execucao-painel"
+                 th:classappend="${ordem.pausada} ? ' pausada' : (${executando} ? ' ativa' : '')">
+          <div class="panel-heading"><span>Execução do serviço</span>
+            <span th:if="${iniciar}" class="badge info">Pronto para iniciar</span>
+            <span th:if="${executando and !ordem.pausada}" class="badge success">Em execução</span>
+            <span th:if="${ordem.pausada}" class="badge warning" th:text="|Pausado · ${ordem.pausaMotivo.label}|">Pausado</span>
+          </div>
+          <div class="panel-body">
+            <p th:if="${iniciar}">Ao chegar ao local, marque o início. A empresa e o cliente serão avisados.</p>
+            <p th:if="${executando and !ordem.pausada}" class="muted"
+               th:text="|Iniciado em ${#temporals.format(ordem.dataInicio, 'dd/MM/yyyy HH:mm')} · ${execucao.trabalhadoFormatado} trabalhados|">Iniciado</p>
+            <div th:if="${ordem.pausada and execucao.pausaAtual != null}" class="aviso" style="margin-bottom:4px">
+              Pausado desde <span th:text="${#temporals.format(execucao.pausaAtual.inicio, 'dd/MM HH:mm')}">10:00</span>
+              — <span th:text="${execucao.pausaAtual.descricao}">Refeição</span>.
+            </div>
+
+            <div class="resposta-acoes">
+              <form th:if="${iniciar}" th:action="@{/tecnico/ordens/{id}/iniciar(id=${ordem.id})}" method="post">
+                <button class="btn" type="submit">Iniciar serviço</button>
+              </form>
+              <form th:if="${ordem.pausada}" th:action="@{/tecnico/ordens/{id}/retomar(id=${ordem.id})}" method="post">
+                <button class="btn" type="submit">Retomar serviço</button>
+              </form>
+              <details th:if="${executando and !ordem.pausada}" class="recusa">
+                <summary class="btn btn-secondary">Pausar serviço</summary>
+                <form th:action="@{/tecnico/ordens/{id}/pausar(id=${ordem.id})}" method="post" class="pausa-form">
+                  <fieldset class="motivos">
+                    <legend>Motivo da pausa</legend>
+                    <label th:each="m, it : ${motivosPausa}" class="motivo-opcao">
+                      <input type="radio" name="motivo" th:value="${m}" required th:checked="${it.first}">
+                      <span th:text="${m.label}">Refeição</span>
+                    </label>
+                  </fieldset>
+                  <label>Detalhes <span class="hint">(obrigatório em “Outros”)</span>
+                    <input type="text" name="observacao" maxlength="255" placeholder="Ex.: aguardando peça do fornecedor">
+                  </label>
+                  <div class="form-actions"><button class="btn" type="submit">Confirmar pausa</button></div>
+                </form>
+              </details>
+              <form th:if="${executando}" th:action="@{/tecnico/ordens/{id}/finalizar(id=${ordem.id})}" method="post"
+                    onsubmit="return confirm('Finalizar este atendimento? A empresa e o cliente serão avisados.')">
+                <button class="btn btn-finalizar" type="submit">Finalizar serviço</button>
+              </form>
+            </div>
+          </div>
+        </section>
+        </th:block>
+
         <div class="detalhe-grid">
           <div class="stack">
             <section th:replace="~{fragments/ordem :: etapas(${ordem})}"></section>
@@ -98,6 +147,7 @@
                 </dl>
               </div>
             </section>
+            <th:block th:if="${execucao != null}"><section th:replace="~{fragments/ordem :: execucao(${ordem}, ${execucao})}"></section></th:block>
           </div>
         </div>
       </div>
